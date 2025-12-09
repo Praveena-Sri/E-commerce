@@ -1,0 +1,40 @@
+// 1) Import packages
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+
+import { connectMongo } from "./src/db/mongo.js";
+
+// 2) Load environment variables from .env
+dotenv.config();
+
+// Connect to DB before starting routes (optional: await in startup)
+connectMongo(process.env.MONGO_URI).catch((err) => {
+  console.error("Mongo connection error:", err.message);
+  process.exit(1);
+});
+
+// 3) Create the Express app
+const app = express();
+
+// 4) Allow JSON request bodies (e.g., POST with JSON)
+app.use(express.json());
+
+// 5) Enable CORS (so your React frontend can call this API)
+app.use(cors({ origin: "*"})); // in dev, allow all. Later restrict.
+
+//import routes
+import productsRouter from "./src/routes/products.js";
+//register routes
+app.use("/products", productsRouter);
+
+// 6) Health check route to verify server is running
+app.get("/health", (req, res) => {
+  res.json({ ok: true, env: process.env.NODE_ENV || "development" });
+});
+
+// 7) Start the server on PORT from .env, fallback to 4000
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, () => {
+  console.log(`API server running on http://localhost:${PORT}`);
+});
